@@ -1,12 +1,12 @@
 import subprocess
-
+import shutil
 from django.conf import settings
 
 from ..models import Video
 
 
 def convert_video_to_hls(video_id):
-    """Convert a stored video into HLS playlists and segments at three resolutions."""
+    '''Convert a stored video into HLS playlists and segments at three resolutions.'''
 
     video = Video.objects.get(pk=video_id)
     source_path = video.video.path
@@ -67,3 +67,14 @@ def convert_video_to_hls(video_id):
             encoding="utf-8",
         )
         temporary_playlist.replace(playlist_path)
+        
+        
+def delete_video_files(video_id, video_name, video_storage):
+    '''Delete a video's original file and generated HLS directory'''
+    if video_name: # prüfen, ob ein Dateiname hinterlegt ist
+        video_storage.delete(video_name) # damit wird die Originaldatei gelöscht
+    
+    hls_folder_path = settings.MEDIA_ROOT / "hls" / str(video_id) # Pfad bestimmt, welcher Ordner gelöscht werden soll
+    
+    if hls_folder_path.is_dir(): # is_dir() prüft bereits: Existiert der Pfad und ist er ein Ordner? | .exists() -> prüft nur, ob der Pfad existiert – unabhängig davon, ob dort eine Datei oder ein Ordner liegt
+        shutil.rmtree(hls_folder_path) # wenn er vorhanden ist, dann löschen

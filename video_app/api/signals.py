@@ -16,19 +16,34 @@
 # ... Der Dekorator startet also noch keine Konvertierung. Er richtet die Verbindung ein.
 import django_rq
 
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 from django.db import transaction
 
 from ..models import Video
-from .utils import convert_video_to_hls
+from .utils import convert_video_to_hls, delete_video_files
 
 
 @receiver(post_save, sender=Video) # Registriere die darunterstehende Funktion als Empfänger von post_save, aber nur für das Modell Video. „Die Funktion registrieren“ bedeutet: Django merkt sich, welche Funktion bei welchem Ereignis aufgerufen werden soll. Wenn post_save vom Modell Video kommt, rufe video_post_save auf.
 def video_post_save(sender, instance, created, **kwargs): # wenn die Funktion später automatische aufgerufen werden soll, dann müssen die 4 Parameter enthalten sein!
-    if created:
-        print('Video wurde gespeichert')
-        queue = django_rq.get_queue('default', autocommit=True) # Hier holen wir die default queue, die wir in den settings definiert haben | autocommit = True bedeutet
-        queue.enqueue(convert_video_to_hls(movie_id)) # die Funktion wollen wir jetzt in der Queue einfügen | Wenn jetzt ein Video hinzugefügt wurde, dann wird diese Funktion aufgerufen
+    if created and instance.video: # Wir ausgeführt: Nur bei einem neu angelegten Video mit zugewiesener Datei.
+        queue = django_rq.get_queue('default', commit_mode="on_db_commit") # Hier holen wir die default queue, die wir in den settings definiert haben | "on_db_commit": Erst nach erfolgreichem Datenbank-Commit einreihen; ohne offene Transaktion sofort.
+        queue.enqueue(convert_video_to_hls, video_id=instance.pk) # die Funktion wollen wir jetzt in der Queue einfügen | Wenn jetzt ein Video hinzugefügt wurde, dann wird diese Funktion aufgerufen
         
         # post_save erkennt das Speichern → on_commit wartet auf die Datenbankbestätigung → enqueue legt den Auftrag in die Queue → der Worker startet FFmpeg.
+        
+# lambda erstellt eine kleine Funktion ohne Namen. Es wird eine Funktion benötigt, die Django erst nach dem erfolgreichen Datenbank-Commit aufruft.
+
+@receiver(post_delete, sender=Video)
+def video_post_delete(sender, instance, **kwargs):
+    ''' Schedule file cleanup after a video is deleted. '''
+    video_id = instance.pk
+    video_name = instance.video.name
+    video_storage = instance.video.storage
+    
+    
+
+def cleanup():
+    delete_video_files(video_id, video_name, video_storage)
+    
+transaction.on_commit()
