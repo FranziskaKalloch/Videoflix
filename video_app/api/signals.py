@@ -41,9 +41,11 @@ def video_post_delete(sender, instance, **kwargs):
     video_name = instance.video.name
     video_storage = instance.video.storage
     
+    def cleanup(): # def cleanup(): definiert die Bereinigung, führt sie aber noch nicht aus.
+        delete_video_files(video_id, video_name, video_storage)
     
-
-def cleanup():
-    delete_video_files(video_id, video_name, video_storage)
+    transaction.on_commit(cleanup) # ransaction.on_commit(cleanup) übergibt diese Funktion an Django. Nach dem erfolgreichen Commit ruft Django cleanup() auf.
     
-transaction.on_commit()
+    
+# Ein Datenbank-Commit bestätigt Datenbankänderungen endgültig. 
+# Vorher kann eine Transaktion bei einem Fehler noch zurückgerollt werden – dann bleibt der Video-Datensatz bestehen.

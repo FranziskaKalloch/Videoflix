@@ -1,6 +1,7 @@
 import subprocess
 import shutil
 from django.conf import settings
+from django.core.files.storage import default_storage
 
 from ..models import Video
 
