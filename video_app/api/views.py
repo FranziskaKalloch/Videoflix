@@ -8,7 +8,6 @@ from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import InvalidToken
 
-
 from .serializers import VideoListSerializer
 from ..models import Video
 
@@ -61,7 +60,7 @@ class VideoPlaylistView(APIView):
         
         try:
             return FileResponse(
-                open(playlist_path, "rb"),
+                open(playlist_path, "rb"), # read (Datei lesen), # binary 
                 content_type="application/vnd.apple.mpegurl"
             )
         except FileNotFoundError:
