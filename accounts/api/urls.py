@@ -7,7 +7,6 @@ from rest_framework_simplejwt.views import (
 from .views import RegisterView, ActivationView, LoginView, LogoutView, CustomTokenRefreshView, PasswordResetView, PasswordConfirmView
 
 
-
 urlpatterns = [
     path('register/', RegisterView.as_view(), name="register"),
     path('activate/<uidb64>/<token>/', ActivationView.as_view(), name="activation-mail"),
