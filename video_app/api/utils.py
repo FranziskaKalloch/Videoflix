@@ -7,8 +7,11 @@ from ..models import Video
 
 def convert_video_to_hls(video_id):
     '''Convert a stored video into HLS playlists and segments at three resolutions.'''
-
-    video = Video.objects.get(pk=video_id)
+    try:
+        video = Video.objects.get(pk=video_id)
+    except Video.DoesNotExist: # Wenn der Datensatz bereits gelöscht wurde, endet der Auftrag ohne Konvertierung.
+        return
+    
     source_path = video.video.path
 
     resolutions = {
@@ -49,10 +52,16 @@ def convert_video_to_hls(video_id):
             str(temporary_playlist),
         ]
 
-        # Bei einem FFmpeg-Fehler wird die Funktion abgebrochen.
-        subprocess.run(command, check=True)
-
-        # Segmentverweise passend zur API-Route mit Slash erzeugen.
+        subprocess.run(command, check=True) # subprocess.run() startet aus Python heraus ein anderes Programm. Hier ist das FFmpeg. command: die Liste mit dem Programmnamen "ffmpeg" und seinen Argumenten. check=True: Meldet FFmpeg einen Fehler, löst Python einen CalledProcessError aus. Die Funktion bricht dann ab und der Queue-Job wird als fehlgeschlagen erfasst
+        
+        if not Video.objects.filter(pk=video_id).exists():
+            hls_folder_path = settings.MEDIA_ROOT / "hls" / str(video_id)
+            
+            if hls_folder_path.is_dir():
+                shutil.rmtree(hls_folder_path)
+            
+            return
+        
         playlist_content = temporary_playlist.read_text(encoding="utf-8")
         playlist_lines = []
 
