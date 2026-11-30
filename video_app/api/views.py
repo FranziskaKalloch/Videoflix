@@ -59,10 +59,46 @@ class VideoPlaylistView(APIView):
         if not playlist_path.is_file(): # prüfen, ob dort eine Datei liegt
             raise Http404()
         
-        return FileResponse(
-            open(playlist_path, 'rb'), # r bedeutet read (Datei lesen), b bedeutet binary (Datei als Bytes lesen)
-            content_type="application/vnd.apple.mpegurl" # Der Content-Type ist eine Angabe im HTTP-Header. Er sagt dem Empfänger, welche Art von Inhalt folgt – hier eine HLS-Playlist.
-        )
+        try:
+            return FileResponse(
+                open(playlist_path, "rb"),
+                content_type="application/vnd.apple.mpegurl"
+            )
+        except FileNotFoundError:
+            raise Http404("Keine Playlist vorhanden")
+        
+class VideoSegmentView(APIView):
+    ''' Serve HLS video segments to users authenticated via a JWT cookie. '''
+    permission_classes = [IsAuthenticated]
+    authentication_classes = [CookieJWTAuthentication]
+    
+    ALLOWED_RESOLUTIONS = ['480p', '720p', '1080p']
+    
+    def get(self, request, movie_id, resolution, segment):
+        ''' Return the requested TS segment or raise 404 if the video, resolution, segment name, or file is invalid or unavailable. '''
+        video = get_object_or_404(Video, pk=movie_id)
+       
+        if resolution not in self.ALLOWED_RESOLUTIONS:
+           raise Http404("Ungültige Auflösung")
+        
+        if not segment.endswith(".ts"):
+            raise Http404()
+        
+        if not segment[:-3].isdecimal():
+            raise Http404()
+        
+        segment_path = settings.MEDIA_ROOT / "hls" / str(movie_id) / resolution / segment 
+        
+        if not segment_path.is_file():
+            raise Http404("Kein Segment vorhanden")
+        
+        try:
+            return FileResponse(
+                open(segment_path, "rb"),
+                content_type="video/MP2T"
+                )
+        except FileNotFoundError:
+            raise Http404("Kein Segment vorhanden")
 
 
 # Playlist suchen:
