@@ -27,10 +27,12 @@ INSTALLED_APPS = [
     'rest_framework_simplejwt.token_blacklist',
     'accounts.apps.AccountsConfig',
     'video_app.apps.VideoAppConfig',
+    'corsheaders',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -45,6 +47,11 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     )
 }
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5500",
+    "http://127.0.0.1:5500/"
+]
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -95,7 +102,7 @@ CACHES = { # Einstellung für DJangos Zwischenspeicher
 }
 
 RQ_QUEUES = {
-    'default': { # # Name der Queue, die unser Worker abarbeitet.
+    'default': { # Name der Queue, die unser Worker abarbeitet.
         'HOST': os.environ.get("REDIS_HOST", default="redis"), #  # Adresse des Redis-Dienstes im Docker-Netzwerk.
         'PORT': os.environ.get("REDIS_PORT", default=6379),
         'DB': os.environ.get("REDIS_DB", default=0), #  # Logischer Redis-Datenbereich für die Aufträge.

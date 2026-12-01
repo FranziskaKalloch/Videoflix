@@ -28,7 +28,6 @@ class CookieJWTAuthentication(JWTAuthentication): # Prüft bei einer geschützte
         return (user, validated_token) # Dieses Tupel ist die von DRF erwartete Rückgabe. Damit belegt DRF request.user und request.auth.
             
 
-
 # ListAPIView, weil sie eine Liste von Datenbankobjekten als JSON zurückgibt.
 class VideoListView(ListAPIView):
     ''' Return video metadata for users authenticated via a JWT cookie. '''
