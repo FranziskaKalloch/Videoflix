@@ -10,7 +10,7 @@ class CustomUserManager(BaseUserManager):
         if not email:
             raise ValueError("Die E-Mail Adresse muss angegeben werden")
         email = self.normalize_email(email)
-        extra_fields.setdefault("username", email) # Bei einer normalen Registrierung wird die E-Mail auch als Benutzername eingetragen. Wenn die Entrypoint bereits einen Benutzernamen übergibt, bleibt dieser erhalten.
+        extra_fields.setdefault("username", email)
         user = self.model(email=email, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
@@ -34,17 +34,15 @@ class CustomUserManager(BaseUserManager):
 
 class User(AbstractUser):
     '''Store email-based accounts that require activation before login.'''
-    email = models.EmailField(unique=True) # Anmeldefeld
+    email = models.EmailField(unique=True)
     is_active = models.BooleanField(default=False)
     username = models.CharField(max_length=254, unique=True)
     
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = [] # Email und Passwort sind automatisch Pflicht
+    REQUIRED_FIELDS = []
     
     def __str__(self):
         '''Return the email address identifying this user.'''
         return self.email
     
-    # Manager mit dem Model verbinden:
-    # hier wird eine Instanz erstellt und dem Manager zugewiesen
     objects = CustomUserManager() 

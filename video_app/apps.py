@@ -8,6 +8,6 @@ class VideoAppConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'video_app'
     
-    def ready(self): # Django ruft diese Methode auf, nachdem alle App-Konfigurationen und Modelle geladen sind.“
+    def ready(self):
         '''Import video signal handlers once Django has loaded the application.'''
-        from video_app.api.signals import video_post_save # hier wird die FUnktion video_post_save importiert
+        from video_app.api.signals import video_post_save

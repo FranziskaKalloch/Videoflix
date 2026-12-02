@@ -6,7 +6,7 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv() # die Funktion wird hier aufgerufen und lädt die .env Datei
+load_dotenv()
 
 SECRET_KEY = os.getenv("SECRET_KEY", default="django-insecure-@#x5h3zj!g+8g1v@2^b6^9$8&f1r7g$@t3v!p4#=g0r5qzj4m3")
 
@@ -81,7 +81,7 @@ WSGI_APPLICATION = 'core.wsgi.application'
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql", # Damit wählt man die Anbindung von Django zu PostgreSQL
+        "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("DB_NAME", default="videoflix_db"),
         "USER": os.environ.get("DB_USER", default="videoflix_user"),
         "PASSWORD": os.environ.get("DB_PASSWORD", default="supersecretpassword"),
@@ -90,32 +90,28 @@ DATABASES = {
     }
 }
 
-# Beide Blöcke verbinden sich mit Redis, aber für unterschiedliche Zwecke:
-# Cache = Ergebnisse vorübergehend speichern, etwa eine Videolist
-# RQ_Queues = Aufträge für Hintergrundaufgaben speichern, etwas eine Videokonvertierung
 
-CACHES = { # Einstellung für DJangos Zwischenspeicher
+CACHES = {
     "default": { 
-        "BACKEND": "django_redis.cache.RedisCache", # Verbindung zum Paket django-redis
-        "LOCATION": os.environ.get("REDIS_LOCATION", default="redis://redis:6379/1"), # Redis-Adresse aus der Umgebung; sonst diese Standardadresse.
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": os.environ.get("REDIS_LOCATION", default="redis://redis:6379/1"),
         "OPTIONS": {
-            "CLIENT_CLASS": "django_redis.client.DefaultClient" # Klasse aus django-redis, die die Kommunikation übernimmt.
+            "CLIENT_CLASS": "django_redis.client.DefaultClient"
         },
-        "KEY_PREFIX": "videoflix" # Setzt "videoflix" vor die Namen unserer Cache-Einträge.
+        "KEY_PREFIX": "videoflix"
     }
 }
 
 RQ_QUEUES = {
-    'default': { # Name der Queue, die unser Worker abarbeitet.
-        'HOST': os.environ.get("REDIS_HOST", default="redis"), #  # Adresse des Redis-Dienstes im Docker-Netzwerk.
+    'default': {
+        'HOST': os.environ.get("REDIS_HOST", default="redis"),
         'PORT': os.environ.get("REDIS_PORT", default=6379),
-        'DB': os.environ.get("REDIS_DB", default=0), #  # Logischer Redis-Datenbereich für die Aufträge.
-        'DEFAULT_TIMEOUT': 900, # Standard-Ausführungszeitlimit eines Jobs in Sekunden.
+        'DB': os.environ.get("REDIS_DB", default=0),
+        'DEFAULT_TIMEOUT': 900,
         'REDIS_CLIENT_KWARGS': {},
     },
 }
 
-# Email configuration
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 EMAIL_HOST = os.environ.get("EMAIL_HOST")
@@ -153,10 +149,8 @@ USE_TZ = True
 
 
 
-STATIC_URL = '/static/' # Unter welcher Webadresse wird eine Datei angefragt -  bspw. http://localhost:8000/static/admin/css/base.css
-STATIC_ROOT = BASE_DIR / "static" # In welchem Ordner werden die Dateien gespeichert? # BASE_DIR ist der Backend-Hauptordner. # /Users/franzy/Projekte/dev akademie/backend/videoflix/static
-# Im Docker-Container liegt das Projekt unter /app. Dort ergibt dieselbe Zeile: /app/static
-# BASE_DIR zeigt auf den Backend-Hauptordner, in dem manage.py liegt.
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / "static"
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"

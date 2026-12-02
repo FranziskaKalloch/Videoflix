@@ -1,4 +1,4 @@
-'''Validate account registration, login, and password reset data.'''
+''' Validate account registration, login, and password reset data. '''
 
 from django.contrib.auth import authenticate
 

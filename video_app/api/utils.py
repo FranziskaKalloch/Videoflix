@@ -12,7 +12,7 @@ def convert_video_to_hls(video_id):
     '''Convert a stored video into HLS playlists and segments at three resolutions.'''
     try:
         video = Video.objects.get(pk=video_id)
-    except Video.DoesNotExist: # Wenn der Datensatz bereits gelöscht wurde, endet der Auftrag ohne Konvertierung.
+    except Video.DoesNotExist:
         return
     
     source_path = video.video.path
@@ -24,7 +24,6 @@ def convert_video_to_hls(video_id):
     }
 
     for resolution, height in resolutions.items():
-        # Für jede Auflösung einen eigenen Ausgabeordner verwenden.
         output_dir = (
             settings.MEDIA_ROOT / "hls" / str(video_id) / resolution
         )
@@ -55,7 +54,7 @@ def convert_video_to_hls(video_id):
             str(temporary_playlist),
         ]
 
-        subprocess.run(command, check=True) # subprocess.run() startet aus Python heraus ein anderes Programm. Hier ist das FFmpeg. command: die Liste mit dem Programmnamen "ffmpeg" und seinen Argumenten. check=True: Meldet FFmpeg einen Fehler, löst Python einen CalledProcessError aus. Die Funktion bricht dann ab und der Queue-Job wird als fehlgeschlagen erfasst
+        subprocess.run(command, check=True)
         
         if not Video.objects.filter(pk=video_id).exists():
             hls_folder_path = settings.MEDIA_ROOT / "hls" / str(video_id)
@@ -83,10 +82,10 @@ def convert_video_to_hls(video_id):
         
 def delete_video_files(video_id, video_name, video_storage):
     '''Delete a video's original file and generated HLS directory'''
-    if video_name: # prüfen, ob ein Dateiname hinterlegt ist
-        video_storage.delete(video_name) # damit wird die Originaldatei gelöscht
+    if video_name:
+        video_storage.delete(video_name)
     
-    hls_folder_path = settings.MEDIA_ROOT / "hls" / str(video_id) # Pfad bestimmt, welcher Ordner gelöscht werden soll
+    hls_folder_path = settings.MEDIA_ROOT / "hls" / str(video_id)
     
-    if hls_folder_path.is_dir(): # is_dir() prüft bereits: Existiert der Pfad und ist er ein Ordner? | .exists() -> prüft nur, ob der Pfad existiert – unabhängig davon, ob dort eine Datei oder ein Ordner liegt
-        shutil.rmtree(hls_folder_path) # wenn er vorhanden ist, dann löschen
+    if hls_folder_path.is_dir():
+        shutil.rmtree(hls_folder_path)
