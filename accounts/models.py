@@ -1,8 +1,12 @@
+'''Define the email-based user model and its account manager.'''
+
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 
 class CustomUserManager(BaseUserManager):
+    '''Create regular and administrative accounts using email addresses.'''
     def create_user(self, email, password=None, **extra_fields):
+        '''Create and save a user with a normalized email and hashed password.'''
         if not email:
             raise ValueError("Die E-Mail Adresse muss angegeben werden")
         email = self.normalize_email(email)
@@ -13,6 +17,7 @@ class CustomUserManager(BaseUserManager):
         return user
     
     def create_superuser(self, email, password=None, **extra_fields):
+        '''Create a superuser after validating administrative account flags.'''
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("is_active", True)
@@ -28,6 +33,7 @@ class CustomUserManager(BaseUserManager):
         return self.create_user(email, password, **extra_fields)
 
 class User(AbstractUser):
+    '''Store email-based accounts that require activation before login.'''
     email = models.EmailField(unique=True) # Anmeldefeld
     is_active = models.BooleanField(default=False)
     username = models.CharField(max_length=254, unique=True)
@@ -36,6 +42,7 @@ class User(AbstractUser):
     REQUIRED_FIELDS = [] # Email und Passwort sind automatisch Pflicht
     
     def __str__(self):
+        '''Return the email address identifying this user.'''
         return self.email
     
     # Manager mit dem Model verbinden:

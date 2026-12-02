@@ -1,3 +1,5 @@
+'''Test the password reset and confirmation API flows.'''
+
 from datetime import datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -25,6 +27,7 @@ class PasswordResetAPITests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
+        '''Create active users for password reset and account isolation tests.'''
         cls.user = get_user_model().objects.create_user(
             email="reset@example.com",
             password=cls.old_password,
@@ -37,6 +40,7 @@ class PasswordResetAPITests(APITestCase):
         )
 
     def setUp(self):
+        '''Prepare reset URLs, a valid token, and matching new passwords.'''
         self.reset_url = reverse("reset-password")
         self.uidb64 = urlsafe_base64_encode(force_bytes(self.user.pk))
         self.token = default_token_generator.make_token(self.user)
@@ -50,10 +54,12 @@ class PasswordResetAPITests(APITestCase):
         }
 
     def assert_password_unchanged(self):
+        '''Assert that the user still has the original password.'''
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(self.old_password))
 
     def test_reset_sends_email_with_valid_link_without_changing_password(self):
+        '''Verify that reset requests email a valid link without changing the password.'''
         response = self.client.post(
             self.reset_url, {"email": self.user.email}, format="json"
         )
@@ -78,6 +84,7 @@ class PasswordResetAPITests(APITestCase):
         self.assert_password_unchanged()
 
     def test_reset_rejects_missing_empty_invalid_and_unknown_email(self):
+        '''Reject missing, empty, malformed, and unregistered email addresses.'''
         for data in (
             {},
             {"email": ""},
@@ -92,6 +99,7 @@ class PasswordResetAPITests(APITestCase):
         self.assert_password_unchanged()
 
     def test_confirm_changes_and_hashes_password_and_invalidates_token(self):
+        '''Verify password hashing, token invalidation, and isolation from other users.'''
         response = self.client.post(
             self.confirm_url, self.password_data, format="json"
         )
@@ -110,6 +118,7 @@ class PasswordResetAPITests(APITestCase):
         self.assertTrue(self.other_user.check_password(self.old_password))
 
     def test_confirm_rejects_invalid_user_ids(self):
+        '''Reject malformed and unknown user IDs without changing the password.'''
         for uidb64 in (
             "!!!",
             urlsafe_base64_encode(force_bytes("not-a-number")),
@@ -125,6 +134,7 @@ class PasswordResetAPITests(APITestCase):
                 self.assert_password_unchanged()
 
     def test_confirm_rejects_invalid_token_and_token_for_another_user(self):
+        '''Reject invalid tokens and tokens issued for another user.'''
         for token in (
             "invalid-token",
             default_token_generator.make_token(self.other_user),
@@ -140,6 +150,7 @@ class PasswordResetAPITests(APITestCase):
 
     @override_settings(PASSWORD_RESET_TIMEOUT=60)
     def test_confirm_rejects_expired_token(self):
+        '''Reject a reset token after its configured expiry time.'''
         issued_at = datetime(2026, 1, 1, 12, 0, 0)
         with patch.object(default_token_generator, "_now", return_value=issued_at):
             token = default_token_generator.make_token(self.user)
@@ -157,6 +168,7 @@ class PasswordResetAPITests(APITestCase):
         self.assert_password_unchanged()
 
     def test_confirm_rejects_missing_empty_mismatched_and_short_passwords(self):
+        '''Reject missing, empty, mismatched, and short passwords without consuming the token.'''
         for data in (
             {},
             {"new_password": self.new_password},
@@ -172,6 +184,7 @@ class PasswordResetAPITests(APITestCase):
         self.assertTrue(default_token_generator.check_token(self.user, self.token))
 
     def test_confirm_accepts_eight_characters(self):
+        '''Accept matching passwords at the minimum length of eight characters.'''
         response = self.client.post(
             self.confirm_url,
             {"new_password": "Eight123", "confirm_password": "Eight123"},
@@ -183,6 +196,7 @@ class PasswordResetAPITests(APITestCase):
         self.assertTrue(self.user.check_password("Eight123"))
 
     def test_confirm_preserves_password_whitespace(self):
+        '''Preserve leading and trailing whitespace when saving the new password.'''
         password = "  ChangedPassword456!  "
         response = self.client.post(
             self.confirm_url,
@@ -196,6 +210,7 @@ class PasswordResetAPITests(APITestCase):
         self.assertFalse(self.user.check_password(password.strip()))
 
     def test_reset_email_to_confirmation_and_login(self):
+        '''Verify password reset, login with the new password, and rejection of token reuse.'''
         response = self.client.post(
             self.reset_url, {"email": self.user.email}, format="json"
         )

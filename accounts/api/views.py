@@ -1,3 +1,5 @@
+'''Handle registration, activation, authentication, and password resets.'''
+
 from django.contrib.auth.tokens import default_token_generator, PasswordResetTokenGenerator
 from django.utils.http import urlsafe_base64_decode
 
@@ -16,6 +18,7 @@ from .utils import send_activation_mail, send_password_reset_mail
 import os
 
 class RegisterView(APIView):
+    '''Register new accounts and send account activation emails.'''
     permission_classes = [AllowAny]
     
     def post(self, request):
@@ -36,6 +39,7 @@ class RegisterView(APIView):
             }, status=status.HTTP_201_CREATED) 
 
 class ActivationView(APIView):
+    '''Activate user accounts using an encoded ID and activation token.'''
     permission_classes = [AllowAny]
     
     def get(self, request, uidb64, token):
@@ -64,6 +68,7 @@ class ActivationView(APIView):
         
 
 class LoginView(APIView):
+    '''Authenticate users and issue JWT authentication cookies.'''
     permission_classes = [AllowAny]
     
     def post(self, request):
@@ -104,6 +109,7 @@ class LoginView(APIView):
         
         
 class LogoutView(APIView):
+    '''Blacklist refresh tokens and remove authentication cookies.'''
     permission_classes = [AllowAny]
     
     def post(self, request):
@@ -129,6 +135,7 @@ class LogoutView(APIView):
         
 class CustomTokenRefreshView(TokenRefreshView):
     
+    '''Refresh access tokens using the refresh token cookie.'''
     def post(self, request, *args, **kwargs):
         ''' Validate the refresh token from the cookie, issue a new access token, and set it as an HttpOnly cookie. '''
         refresh_token = request.COOKIES.get("refresh_token")
@@ -166,6 +173,7 @@ class CustomTokenRefreshView(TokenRefreshView):
         return response
     
 class PasswordResetView(APIView):  # Der Benutzer gibt seine E-Mail-Adresse ein. Der Server erstellt einen Reset-Token und verschickt einen Link.
+    '''Send password reset emails for registered email addresses.'''
     permission_classes = [AllowAny]
     
     def post(self, request):
@@ -185,6 +193,7 @@ class PasswordResetView(APIView):  # Der Benutzer gibt seine E-Mail-Adresse ein.
         }, status=status.HTTP_200_OK)
     
 class PasswordConfirmView(APIView): # Der Benutzer sendet sein neues Passwort samt Bestätigung. Der Server prüft den Link und speichert das neue Passwort.
+    '''Validate reset links and update user passwords.'''
     permission_classes = [AllowAny]
     
     def post(self, request, uidb64, token):

@@ -1,3 +1,5 @@
+'''Convert uploaded videos to HLS and clean up video files.'''
+
 import subprocess
 import shutil
 from django.conf import settings

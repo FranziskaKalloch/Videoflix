@@ -1,3 +1,5 @@
+'''Build and send account activation and password reset emails.'''
+
 from pathlib import Path
 from email.mime.image import MIMEImage
 

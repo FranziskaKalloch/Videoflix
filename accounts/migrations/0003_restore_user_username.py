@@ -1,8 +1,10 @@
+'''Restore unique usernames and populate them from user email addresses.'''
+
 from django.db import migrations, models
 
 
 def populate_usernames(apps, schema_editor):
-    """Assign unique email addresses to existing users' internal usernames."""
+    '''Assign unique email addresses to existing users' internal usernames.'''
     User = apps.get_model("accounts", "User")
     users = User.objects.using(schema_editor.connection.alias)
     for user in users.all().iterator():
@@ -10,6 +12,7 @@ def populate_usernames(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    '''Restore unique usernames and populate them from user email addresses.'''
     dependencies = [
         ("accounts", "0002_alter_user_managers_remove_user_username_and_more"),
     ]

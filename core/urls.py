@@ -1,3 +1,5 @@
+'''Route admin, account, video, and background queue requests.'''
+
 
 from django.contrib import admin
 from django.urls import path, include

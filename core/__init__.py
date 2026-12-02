@@ -1,0 +1,1 @@
+'''Videoflix Django project package.'''

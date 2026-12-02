@@ -1,3 +1,5 @@
+'''Schedule video conversion and file cleanup after model changes.'''
+
 # Was sind Signals?
 
 # Parameter
@@ -26,6 +28,7 @@ from .utils import convert_video_to_hls, delete_video_files
 
 @receiver(post_save, sender=Video) # Registriere die darunterstehende Funktion als Empfänger von post_save, aber nur für das Modell Video. „Die Funktion registrieren“ bedeutet: Django merkt sich, welche Funktion bei welchem Ereignis aufgerufen werden soll. Wenn post_save vom Modell Video kommt, rufe video_post_save auf.
 def video_post_save(sender, instance, created, **kwargs): # wenn die Funktion später automatische aufgerufen werden soll, dann müssen die 4 Parameter enthalten sein!
+    '''Queue HLS conversion for a newly uploaded video after the database commit.'''
     if created and instance.video: # Wir ausgeführt: Nur bei einem neu angelegten Video mit zugewiesener Datei.
         queue = django_rq.get_queue('default', commit_mode="on_db_commit") # Hier holen wir die default queue, die wir in den settings definiert haben | "on_db_commit": Erst nach erfolgreichem Datenbank-Commit einreihen; ohne offene Transaktion sofort.
         queue.enqueue(convert_video_to_hls, video_id=instance.pk) # die Funktion wollen wir jetzt in der Queue einfügen | Wenn jetzt ein Video hinzugefügt wurde, dann wird diese Funktion aufgerufen
@@ -42,6 +45,7 @@ def video_post_delete(sender, instance, **kwargs):
     video_storage = instance.video.storage
     
     def cleanup(): # def cleanup(): definiert die Bereinigung, führt sie aber noch nicht aus.
+        '''Delete the original upload and HLS files for the deleted video.'''
         delete_video_files(video_id, video_name, video_storage)
     
     transaction.on_commit(cleanup) # ransaction.on_commit(cleanup) übergibt diese Funktion an Django. Nach dem erfolgreichen Commit ruft Django cleanup() auf.

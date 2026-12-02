@@ -1,3 +1,5 @@
+'''Authenticate video requests and serve metadata and HLS files.'''
+
 from django.http import FileResponse, Http404
 from django.conf import settings
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -17,6 +19,7 @@ class CookieJWTAuthentication(JWTAuthentication): # Prüft bei einer geschützte
     cookie_name = "access_token"
     
     def authenticate(self, request):
+        '''Authenticate the access token cookie or return None when it is absent.'''
         token = request.COOKIES.get(self.cookie_name)
         
         if token is None:
