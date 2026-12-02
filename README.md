@@ -51,7 +51,7 @@ The first build and initialization can take several minutes. Then open
 
 ## Windows setup
 
-### 1. Download the project
+### 1. Download the project (Windows)
 
 Open PowerShell:
 
@@ -62,7 +62,7 @@ cd Videoflix
 
 This preserves the Linux startup script's line endings.
 
-### 2. Configure the environment
+### 2. Configure the environment (Windows)
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
@@ -73,7 +73,7 @@ notepad .env
 Copy the generated key into `SECRET_KEY` and replace the placeholders as
 explained below. Save the file as `.env`, not `.env.txt`.
 
-### 3. Start the project
+### 3. Start the project (Windows)
 
 ```powershell
 docker compose up --build -d
