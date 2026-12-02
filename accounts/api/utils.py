@@ -20,7 +20,11 @@ def send_activation_mail(request, user, activation_token):
             "token": activation_token,
         },
     )
-    activation_url = request.build_absolute_uri(activation_path)
+    
+    activation_url = (
+        "http://127.0.0.1:5500/pages/auth/activate.html"
+        f"?uid={uidb64}&token={activation_token}"
+    )
 
     html_content = render_to_string(
         "activation.html",
@@ -64,7 +68,9 @@ def send_password_reset_mail(request, user, reset_token):
     uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
     
     reset_path = reverse("confirm-password", kwargs={'uidb64': uidb64, 'token': reset_token}) # reverse() baut den Pfad mit Benutzer-ID und Token.
-    reset_url = request.build_absolute_uri(reset_path) # build_absolute_uri() ergänzt Protokoll und Domain.
+    reset_url = (
+        "http://127.0.0.1:5500/pages/auth/confirm_password.html"
+        f"?uid={uidb64}&token={reset_token}") 
     
     from_email = settings.DEFAULT_FROM_EMAIL
     recipient_list = [user.email]
@@ -72,7 +78,7 @@ def send_password_reset_mail(request, user, reset_token):
     subject = 'Bitte ändere dein Passwort'
     
     html_content = render_to_string(
-        "password_reset.html",
+        "reset_password.html",
         {
             "user": user,
             "reset_url": reset_url,
