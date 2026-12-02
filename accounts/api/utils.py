@@ -10,6 +10,7 @@ from django.utils.http import urlsafe_base64_encode
 
 
 def send_activation_mail(request, user, activation_token):
+    ''' Send an account activation email with an HTML template and an embedded logo. '''
     uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
 
     activation_path = reverse(
@@ -56,4 +57,47 @@ def send_activation_mail(request, user, activation_token):
     )
     email.attach(logo)
 
+    email.send(fail_silently=False)
+    
+def send_password_reset_mail(request, user, reset_token):
+    ''' Build a password reset link and send it to the user's email address. '''
+    uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+    
+    reset_path = reverse("confirm-password", kwargs={'uidb64': uidb64, 'token': reset_token}) # reverse() baut den Pfad mit Benutzer-ID und Token.
+    reset_url = request.build_absolute_uri(reset_path) # build_absolute_uri() ergänzt Protokoll und Domain.
+    
+    from_email = settings.DEFAULT_FROM_EMAIL
+    recipient_list = [user.email]
+    
+    subject = 'Bitte ändere dein Passwort'
+    
+    html_content = render_to_string(
+        "password_reset.html",
+        {
+            "user": user,
+            "reset_url": reset_url,
+        },
+    )
+
+    email = EmailMessage(
+        subject=subject,
+        body=html_content,
+        from_email=from_email,
+        to=recipient_list,
+    )
+    email.content_subtype = "html"
+    email.mixed_subtype = "related"
+
+    logo_path = Path(settings.BASE_DIR) / "accounts/templates/logo.png"
+
+    with logo_path.open("rb") as logo_file:
+        logo = MIMEImage(logo_file.read(), _subtype="png")
+
+    logo.add_header("Content-ID", "<logo>")
+    logo.add_header(
+        "Content-Disposition",
+        "inline",
+        filename="logo.png",
+    )
+    email.attach(logo)
     email.send(fail_silently=False)
